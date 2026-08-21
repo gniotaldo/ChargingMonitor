@@ -41,9 +41,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private lateinit var dataProvider: AndroidBatteryDataProvider
-    private val etaCalculator = ChargingEtaCalculator()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         val sharedPrefs = getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
         val themePref = sharedPrefs.getInt("THEME_PREF", 0)
@@ -65,7 +62,10 @@ class MainActivity : AppCompatActivity() {
             }
         )
         super.onCreate(savedInstanceState)
-        dataProvider = AndroidBatteryDataProvider(this)
+        
+        // Start the global state tracking
+        com.gniotaldo.chargingmonitor.domain.GlobalChargingState.start(this)
+        
         enableEdgeToEdge()
         setContent {
             var themePref by remember { mutableIntStateOf(sharedPrefs.getInt("THEME_PREF", 0)) }
@@ -74,27 +74,19 @@ class MainActivity : AppCompatActivity() {
                 2 -> true
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
+            
+            ChargingMonitorTheme(
+                darkTheme = isDarkTheme
+            ) {
+                val batteryInfo by com.gniotaldo.chargingmonitor.domain.GlobalChargingState.batteryInfo.collectAsState()
+                val etaSeconds by com.gniotaldo.chargingmonitor.domain.GlobalChargingState.etaSeconds.collectAsState()
+                val isServiceRunning by ChargingMonitorService.isRunning.collectAsState()
 
-            ChargingMonitorTheme(darkTheme = isDarkTheme) {
-                var batteryInfo by remember { mutableStateOf<BatteryInfo?>(null) }
-                var etaSeconds by remember { mutableStateOf<Long?>(null) }
-                
-                val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-                LaunchedEffect(lifecycleOwner) {
-                    lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                        dataProvider.getBatteryInfoFlow().collect { info ->
-                            batteryInfo = info
-                            etaSeconds = etaCalculator.calculateEtaSeconds(info)
-                        }
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
+                Scaffold(
+                    modifier = Modifier.fillMaxSize()
+                ) { innerPadding ->
                     MainScreen(
-                        modifier = Modifier,
+                        modifier = Modifier.padding(innerPadding),
                         batteryInfo = batteryInfo,
                         etaSeconds = etaSeconds,
                         themePref = themePref,

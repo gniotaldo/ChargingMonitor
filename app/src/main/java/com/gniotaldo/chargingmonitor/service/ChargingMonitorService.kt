@@ -22,7 +22,6 @@ import kotlinx.coroutines.launch
 class ChargingMonitorService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private lateinit var batteryDataProvider: BatteryDataProvider
 
     companion object {
         private const val CHANNEL_ID = "charging_monitor_channel_v2"
@@ -32,20 +31,21 @@ class ChargingMonitorService : Service() {
         val isRunning = kotlinx.coroutines.flow.MutableStateFlow(false)
     }
 
-    private val etaCalculator = com.gniotaldo.chargingmonitor.domain.ChargingEtaCalculator()
-
     override fun onCreate() {
         super.onCreate()
         isRunning.value = true
         Log.d(TAG, "Service onCreate")
-        batteryDataProvider = AndroidBatteryDataProvider(this)
+        
+        com.gniotaldo.chargingmonitor.domain.GlobalChargingState.start(this)
+        
         createNotificationChannel()
 
-        // Begin collecting battery data here so it only starts once
         serviceScope.launch {
-            batteryDataProvider.getBatteryInfoFlow().collect { batteryInfo ->
-                val etaSeconds = etaCalculator.calculateEtaSeconds(batteryInfo)
-                val content = com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.format(batteryInfo, etaSeconds)
+            com.gniotaldo.chargingmonitor.domain.GlobalChargingState.batteryInfo.collect { info ->
+                if (info == null) return@collect
+                
+                val eta = com.gniotaldo.chargingmonitor.domain.GlobalChargingState.etaSeconds.value
+                val content = com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.format(info, eta)
                 
                 Log.d(TAG, "Battery Update -> Title: ${content.title}, Text: ${content.compactText}")
                 updateNotification(content)
