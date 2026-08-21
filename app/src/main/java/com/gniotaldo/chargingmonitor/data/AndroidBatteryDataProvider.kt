@@ -29,13 +29,8 @@ class AndroidBatteryDataProvider(
         }
         
         val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-        // Registering receiver. Since ACTION_BATTERY_CHANGED is sticky, it also triggers immediately.
-        val intent = context.registerReceiver(receiver, filter)
-        
-        // If the sticky intent returned a result immediately (it usually does), try sending it
-        if (intent != null) {
-            trySend(parseBatteryIntent(intent))
-        }
+        // Registering receiver. Since ACTION_BATTERY_CHANGED is sticky, it triggers onReceive immediately.
+        context.registerReceiver(receiver, filter)
 
         awaitClose {
             context.unregisterReceiver(receiver)
