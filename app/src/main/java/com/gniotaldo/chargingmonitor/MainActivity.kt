@@ -167,19 +167,40 @@ fun MainScreen(
                 IconButton(onClick = { expanded = true }) {
                     Icon(
                         painter = androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_preferences),
-                        contentDescription = "Settings"
+                        contentDescription = androidx.compose.ui.res.stringResource(R.string.settings)
                     )
                 }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     Text(
-                        text = "App Theme",
+                        text = androidx.compose.ui.res.stringResource(R.string.theme),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    DropdownMenuItem(text = { Text("System") }, onClick = { onThemePrefChange(0); expanded = false })
-                    DropdownMenuItem(text = { Text("Light") }, onClick = { onThemePrefChange(1); expanded = false })
-                    DropdownMenuItem(text = { Text("Dark") }, onClick = { onThemePrefChange(2); expanded = false })
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(R.string.theme_system)) }, onClick = { onThemePrefChange(0); expanded = false })
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(R.string.theme_light)) }, onClick = { onThemePrefChange(1); expanded = false })
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(R.string.theme_dark)) }, onClick = { onThemePrefChange(2); expanded = false })
+                    
+                    androidx.compose.material3.Divider(modifier = Modifier.padding(vertical = 4.dp))
+                    
+                    Text(
+                        text = androidx.compose.ui.res.stringResource(R.string.language),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(R.string.language_system)) }, onClick = { 
+                        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList())
+                        expanded = false 
+                    })
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(R.string.language_en)) }, onClick = { 
+                        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.create(java.util.Locale("en")))
+                        expanded = false 
+                    })
+                    DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(R.string.language_pl)) }, onClick = { 
+                        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.create(java.util.Locale("pl")))
+                        expanded = false 
+                    })
                 }
             }
         }
@@ -191,7 +212,7 @@ fun MainScreen(
             tint = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = "Charging Monitor",
+            text = androidx.compose.ui.res.stringResource(R.string.app_name),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 24.dp)
@@ -213,10 +234,10 @@ fun MainScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val statusColor = if (isServiceRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            val statusText = if (isServiceRunning) "Enabled" else "Disabled"
+            val statusText = if (isServiceRunning) androidx.compose.ui.res.stringResource(R.string.enabled) else androidx.compose.ui.res.stringResource(R.string.disabled)
             
             Text(
-                text = "Background service: $statusText",
+                text = "${androidx.compose.ui.res.stringResource(R.string.background_service)} $statusText",
                 style = MaterialTheme.typography.bodySmall,
                 color = statusColor,
                 modifier = Modifier.padding(bottom = 4.dp)
@@ -227,14 +248,14 @@ fun MainScreen(
                     onClick = onStopClick,
                     modifier = Modifier.fillMaxWidth(0.8f)
                 ) {
-                    Text("Stop Background Service")
+                    Text(androidx.compose.ui.res.stringResource(R.string.stop_service))
                 }
             } else {
                 Button(
                     onClick = onStartClick,
                     modifier = Modifier.fillMaxWidth(0.8f)
                 ) {
-                    Text("Start Background Service")
+                    Text(androidx.compose.ui.res.stringResource(R.string.start_service))
                 }
             }
         }
@@ -247,43 +268,52 @@ fun MainScreen(
 fun BatteryStatsGrid(info: BatteryInfo, etaSeconds: Long?, modifier: Modifier = Modifier) {
     val stats = mutableListOf<Pair<String, String>>()
     
-    stats.add("Battery" to "${info.percentage}%")
+    stats.add(androidx.compose.ui.res.stringResource(R.string.battery) to "${info.percentage}%")
     
     val statusText = when (info.chargingStatus) {
-        com.gniotaldo.chargingmonitor.domain.ChargingStatus.CHARGING -> "Charging"
-        com.gniotaldo.chargingmonitor.domain.ChargingStatus.DISCHARGING -> "Discharging"
-        com.gniotaldo.chargingmonitor.domain.ChargingStatus.FULL -> "Full"
-        com.gniotaldo.chargingmonitor.domain.ChargingStatus.NOT_CHARGING -> "Not Charging"
-        com.gniotaldo.chargingmonitor.domain.ChargingStatus.UNKNOWN -> "Unknown"
+        com.gniotaldo.chargingmonitor.domain.ChargingStatus.CHARGING -> androidx.compose.ui.res.stringResource(R.string.status_charging)
+        com.gniotaldo.chargingmonitor.domain.ChargingStatus.DISCHARGING -> androidx.compose.ui.res.stringResource(R.string.status_discharging)
+        com.gniotaldo.chargingmonitor.domain.ChargingStatus.FULL -> androidx.compose.ui.res.stringResource(R.string.status_full)
+        com.gniotaldo.chargingmonitor.domain.ChargingStatus.NOT_CHARGING -> androidx.compose.ui.res.stringResource(R.string.status_not_charging)
+        com.gniotaldo.chargingmonitor.domain.ChargingStatus.UNKNOWN -> androidx.compose.ui.res.stringResource(R.string.status_unknown)
     }
-    stats.add("Status" to statusText)
+    stats.add(androidx.compose.ui.res.stringResource(R.string.status) to statusText)
 
     info.powerInWatts?.let { stats.add("Power" to String.format(Locale.US, "%.1f W", it)) }
-    info.voltageInVolts?.let { stats.add("Voltage" to String.format(Locale.US, "%.1f V", it)) }
-    info.currentInAmps?.let { stats.add("Current" to String.format(Locale.US, "%.1f A", it)) }
-    info.temperatureInCelsius?.let { stats.add("Temp" to String.format(Locale.US, "%.1f°C", it)) }
+    info.voltageInVolts?.let { stats.add(androidx.compose.ui.res.stringResource(R.string.voltage) to String.format(Locale.US, "%.1f V", it)) }
+    info.currentInAmps?.let { stats.add(androidx.compose.ui.res.stringResource(R.string.current) to String.format(Locale.US, "%.1f A", it)) }
+    info.temperatureInCelsius?.let { stats.add(androidx.compose.ui.res.stringResource(R.string.temperature) to String.format(Locale.US, "%.1f°C", it)) }
 
     if (info.pluggedStatus != PluggedStatus.NONE) {
-        stats.add("Plug Type" to info.pluggedStatus.name)
+        stats.add(androidx.compose.ui.res.stringResource(R.string.plug_type) to info.pluggedStatus.name)
     }
     
-    if (info.healthStatus != null) {
+    if (info.healthStatusResId != null) {
+        val healthStr = androidx.compose.ui.res.stringResource(info.healthStatusResId)
         val healthText = if (info.stateOfHealth != null && info.stateOfHealth > 0) {
-            "${info.healthStatus} (${info.stateOfHealth}%)"
+            "$healthStr (${info.stateOfHealth}%)"
         } else {
-            info.healthStatus
+            healthStr
         }
-        stats.add("Health" to healthText)
+        stats.add(androidx.compose.ui.res.stringResource(R.string.condition) to healthText)
     }
     
-    info.cycleCount?.let { stats.add("Cycles" to it.toString()) }
-    info.chargeCounterMah?.let { stats.add("Capacity" to "$it mAh") }
+    info.cycleCount?.let { stats.add(androidx.compose.ui.res.stringResource(R.string.cycles) to it.toString()) }
+    info.chargeCounterMah?.let { stats.add(androidx.compose.ui.res.stringResource(R.string.capacity) to "$it mAh") }
 
     if (etaSeconds != null) {
         val h = etaSeconds / 3600
         val m = (etaSeconds % 3600) / 60
-        val etaFormatted = if (h > 0) "${h}h ${m}m" else "${m}m"
-        stats.add("Full in" to etaFormatted)
+        val etaStr = if (h > 0) {
+            "${h}h ${m}min"
+        } else {
+            "${m}min"
+        }
+        if (info.isCharging) {
+            stats.add(androidx.compose.ui.res.stringResource(R.string.full_in) to etaStr)
+        } else {
+            stats.add(androidx.compose.ui.res.stringResource(R.string.empty_in) to etaStr)
+        }
     }
 
     Column(

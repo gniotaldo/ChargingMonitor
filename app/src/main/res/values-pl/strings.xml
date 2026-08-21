@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Monitor ładowania</string>
+    <string name="health_good">Dobra</string>
+    <string name="health_overheat">Przegrzana</string>
+    <string name="health_dead">Martwa</string>
+    <string name="health_over_voltage">Zbyt wysokie napięcie</string>
+    <string name="health_failure">Awaria</string>
+    <string name="health_cold">Zimna</string>
+    <string name="status_charging">Ładowanie</string>
+    <string name="status_discharging">Rozładowywanie</string>
+    <string name="status_full">Pełna</string>
+    <string name="status_not_charging">Nie ładuje</string>
+    <string name="status_unknown">Nieznany</string>
+    <string name="plug_type">Typ wtyczki</string>
+    <string name="condition">Kondycja</string>
+    <string name="cycles">Cykle</string>
+    <string name="capacity">Pojemność</string>
+    <string name="temperature">Temperatura</string>
+    <string name="voltage">Napięcie</string>
+    <string name="current">Natężenie</string>
+    <string name="settings">Ustawienia</string>
+    <string name="theme">Motyw</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Jasny</string>
+    <string name="theme_dark">Ciemny</string>
+    <string name="language">Język</string>
+    <string name="language_system">System</string>
+    <string name="language_en">English</string>
+    <string name="language_pl">Polski</string>
+    <string name="background_service">Usługa w tle:</string>
+    <string name="enabled">Włączona</string>
+    <string name="disabled">Wyłączona</string>
+    <string name="stop_service">Zatrzymaj usługę w tle</string>
+    <string name="start_service">Uruchom usługę w tle</string>
+    <string name="full_in">Pełna za</string>
+    <string name="empty_in">Rozładowana za</string>
+    <string name="battery">Bateria</string>
+    <string name="status">Status</string>
+</resources>

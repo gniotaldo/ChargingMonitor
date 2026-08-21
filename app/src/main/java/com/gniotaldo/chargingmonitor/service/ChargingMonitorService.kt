@@ -45,7 +45,7 @@ class ChargingMonitorService : Service() {
                 if (info == null) return@collect
                 
                 val eta = com.gniotaldo.chargingmonitor.domain.GlobalChargingState.etaSeconds.value
-                val content = com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.format(info, eta)
+                val content = com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.format(this@ChargingMonitorService, info, eta)
                 
                 Log.d(TAG, "Battery Update -> Title: ${content.title}, Text: ${content.compactText}")
                 updateNotification(content)

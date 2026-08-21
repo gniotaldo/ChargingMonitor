@@ -55,13 +55,13 @@ object BatteryDataMapper {
         
         val chargeCounterMah = if (chargeCounterMicroAh > 0) chargeCounterMicroAh / 1000 else null
         
-        val healthStatus = when (healthInt) {
-            BatteryManager.BATTERY_HEALTH_GOOD -> "Good"
-            BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Overheat"
-            BatteryManager.BATTERY_HEALTH_DEAD -> "Dead"
-            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Over Voltage"
-            BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Failure"
-            BatteryManager.BATTERY_HEALTH_COLD -> "Cold"
+        val healthStatusResId = when (healthInt) {
+            BatteryManager.BATTERY_HEALTH_GOOD -> com.gniotaldo.chargingmonitor.R.string.health_good
+            BatteryManager.BATTERY_HEALTH_OVERHEAT -> com.gniotaldo.chargingmonitor.R.string.health_overheat
+            BatteryManager.BATTERY_HEALTH_DEAD -> com.gniotaldo.chargingmonitor.R.string.health_dead
+            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> com.gniotaldo.chargingmonitor.R.string.health_over_voltage
+            BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> com.gniotaldo.chargingmonitor.R.string.health_failure
+            BatteryManager.BATTERY_HEALTH_COLD -> com.gniotaldo.chargingmonitor.R.string.health_cold
             else -> null
         }
         
@@ -82,7 +82,7 @@ object BatteryDataMapper {
             fullCapacityMah = null, // Will calculate this dynamically if possible, or null
             designCapacityMah = null, // Not natively accessible without hacks
             cycleCount = cycleCount,
-            healthStatus = healthStatus,
+            healthStatusResId = healthStatusResId,
             stateOfHealth = stateOfHealth,
             chargingTechnology = null, // Derived later if fast charging
             chargingLimit = null

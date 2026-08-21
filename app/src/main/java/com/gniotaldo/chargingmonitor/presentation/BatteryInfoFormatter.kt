@@ -12,14 +12,14 @@ object BatteryInfoFormatter {
         val compactText: String
     )
 
-    fun format(info: BatteryInfo, etaSeconds: Long?): NotificationContent {
+    fun format(context: android.content.Context, info: BatteryInfo, etaSeconds: Long?): NotificationContent {
         // Title
         val statusText = when (info.chargingStatus) {
-            ChargingStatus.CHARGING -> "Charging"
-            ChargingStatus.DISCHARGING -> "Discharging"
-            ChargingStatus.FULL -> "Full"
-            ChargingStatus.NOT_CHARGING -> "Not Charging"
-            ChargingStatus.UNKNOWN -> "Unknown"
+            ChargingStatus.CHARGING -> context.getString(com.gniotaldo.chargingmonitor.R.string.status_charging)
+            ChargingStatus.DISCHARGING -> context.getString(com.gniotaldo.chargingmonitor.R.string.status_discharging)
+            ChargingStatus.FULL -> context.getString(com.gniotaldo.chargingmonitor.R.string.status_full)
+            ChargingStatus.NOT_CHARGING -> context.getString(com.gniotaldo.chargingmonitor.R.string.status_not_charging)
+            ChargingStatus.UNKNOWN -> context.getString(com.gniotaldo.chargingmonitor.R.string.status_unknown)
         }
         val title = "$statusText • ${info.percentage}%"
 
