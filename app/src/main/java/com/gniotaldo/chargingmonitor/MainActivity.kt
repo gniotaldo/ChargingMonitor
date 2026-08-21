@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
@@ -78,20 +79,32 @@ fun MainScreen(
     onStopClick: () -> Unit
 ) {
     Column(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        androidx.compose.material3.Icon(
+            painter = androidx.compose.ui.res.painterResource(id = android.R.drawable.ic_lock_idle_charging),
+            contentDescription = "Charging Icon",
+            modifier = Modifier.padding(bottom = 16.dp),
+            tint = androidx.compose.material3.MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = "Charging Monitor",
+            style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(bottom = 32.dp)
+        )
+
         Button(
             onClick = onStartClick,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth(0.7f)
         ) {
             Text("Start Monitor")
         }
 
-        Button(
+        androidx.compose.material3.OutlinedButton(
             onClick = onStopClick,
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.fillMaxWidth(0.7f)
         ) {
             Text("Stop Monitor")
         }

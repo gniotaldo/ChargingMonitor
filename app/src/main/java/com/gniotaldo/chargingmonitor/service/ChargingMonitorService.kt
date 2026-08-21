@@ -30,6 +30,8 @@ class ChargingMonitorService : Service() {
         private const val TAG = "ChargingMonitorService"
     }
 
+    private val etaCalculator = com.gniotaldo.chargingmonitor.domain.ChargingEtaCalculator()
+
     override fun onCreate() {
         super.onCreate()
         Log.d(TAG, "Service onCreate")
@@ -39,8 +41,11 @@ class ChargingMonitorService : Service() {
         // Begin collecting battery data here so it only starts once
         serviceScope.launch {
             batteryDataProvider.getBatteryInfoFlow().collect { batteryInfo ->
-                Log.d(TAG, "Battery Update: ${batteryInfo.percentage}% - ${batteryInfo.chargingStatus} - ${batteryInfo.powerInWatts}W")
-                updateNotification("Battery: ${batteryInfo.percentage}% (${batteryInfo.chargingStatus})")
+                val etaSeconds = etaCalculator.calculateEtaSeconds(batteryInfo)
+                val content = com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.format(batteryInfo, etaSeconds)
+                
+                Log.d(TAG, "Battery Update -> Title: ${content.title}, Text: ${content.compactText}")
+                updateNotification(content)
             }
         }
     }
@@ -49,7 +54,8 @@ class ChargingMonitorService : Service() {
         Log.d(TAG, "Service onStartCommand")
         
         // Start foreground immediately with a placeholder notification
-        startForeground(NOTIFICATION_ID, createBasicNotification("Starting monitor..."))
+        val placeholder = com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.NotificationContent("Charging Monitor", "Starting monitor...", "Starting monitor...")
+        startForeground(NOTIFICATION_ID, createNotification(placeholder))
 
         return START_STICKY
     }
@@ -79,19 +85,20 @@ class ChargingMonitorService : Service() {
         }
     }
 
-    private fun createBasicNotification(contentText: String): Notification {
+    private fun createNotification(content: com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.NotificationContent): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Charging Monitor")
-            .setContentText(contentText)
+            .setContentTitle(content.title)
+            .setContentText(content.compactText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content.expandedText))
             .setSmallIcon(R.mipmap.ic_launcher) // We'll need a better small icon eventually, using launcher for now
             .setOngoing(true)
+            .setOnlyAlertOnce(true) // Don't alert/sound on every update
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
 
-    private fun updateNotification(contentText: String) {
-        val notification = createBasicNotification(contentText)
+    private fun updateNotification(content: com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.NotificationContent) {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.notify(NOTIFICATION_ID, notification)
+        notificationManager.notify(NOTIFICATION_ID, createNotification(content))
     }
 }

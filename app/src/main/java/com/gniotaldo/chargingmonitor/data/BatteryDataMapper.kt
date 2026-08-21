@@ -17,10 +17,22 @@ object BatteryDataMapper {
         temperatureRaw: Int,
         statusInt: Int,
         pluggedInt: Int,
-        chargingCurrentInMicroamps: Int
+        chargingCurrentInMicroamps: Int,
+        chargeCounterMicroAh: Int,
+        healthInt: Int,
+        cycleCountExtra: Int
     ): BatteryInfo {
         val percentage = if (scale > 0) (level * 100) / scale else -1
-        val temperature = if (temperatureRaw > 0) temperatureRaw / 10f else -1f
+        
+        // Convert to standard units, use null if invalid or unknown (-1 usually means unknown in BatteryManager)
+        val voltageInVolts = if (voltageInMillivolts > 0) voltageInMillivolts / 1000f else null
+        val temperature = if (temperatureRaw > 0) temperatureRaw / 10f else null
+        
+        // Current could be positive or negative, but some devices report 0 if unsupported. 
+        // We'll trust the raw value unless we know for sure it's invalid.
+        val currentInAmps = chargingCurrentInMicroamps / 1_000_000f
+        
+        val powerInWatts = if (voltageInVolts != null) voltageInVolts * currentInAmps else null
 
         val isCharging = statusInt == BatteryManager.BATTERY_STATUS_CHARGING ||
                 statusInt == BatteryManager.BATTERY_STATUS_FULL
@@ -39,15 +51,37 @@ object BatteryDataMapper {
             BatteryManager.BATTERY_PLUGGED_WIRELESS -> PluggedStatus.WIRELESS
             else -> PluggedStatus.NONE
         }
+        
+        val chargeCounterMah = if (chargeCounterMicroAh > 0) chargeCounterMicroAh / 1000 else null
+        
+        val healthStatus = when (healthInt) {
+            BatteryManager.BATTERY_HEALTH_GOOD -> "Good"
+            BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Overheat"
+            BatteryManager.BATTERY_HEALTH_DEAD -> "Dead"
+            BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Over Voltage"
+            BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE -> "Failure"
+            BatteryManager.BATTERY_HEALTH_COLD -> "Cold"
+            else -> null
+        }
+        
+        val cycleCount = if (cycleCountExtra > 0) cycleCountExtra else null
 
         return BatteryInfo(
             percentage = percentage,
-            voltageInMillivolts = voltageInMillivolts,
-            temperatureInCelsius = temperature,
-            chargingCurrentInMicroamps = chargingCurrentInMicroamps,
             isCharging = isCharging,
             chargingStatus = chargingStatus,
-            pluggedStatus = pluggedStatus
+            pluggedStatus = pluggedStatus,
+            voltageInVolts = voltageInVolts,
+            temperatureInCelsius = temperature,
+            currentInAmps = currentInAmps,
+            powerInWatts = powerInWatts,
+            chargeCounterMah = chargeCounterMah,
+            fullCapacityMah = null, // Will calculate this dynamically if possible, or null
+            designCapacityMah = null, // Not natively accessible without hacks
+            cycleCount = cycleCount,
+            healthStatus = healthStatus,
+            chargingTechnology = null, // Derived later if fast charging
+            chargingLimit = null
         )
     }
 }

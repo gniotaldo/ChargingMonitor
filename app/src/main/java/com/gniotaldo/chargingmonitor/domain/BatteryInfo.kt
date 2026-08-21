@@ -1,24 +1,29 @@
 package com.gniotaldo.chargingmonitor.domain
 
 data class BatteryInfo(
+    // Podstawowe (zawsze dostępne z Intentu)
     val percentage: Int,
-    val voltageInMillivolts: Int,
-    val temperatureInCelsius: Float,
-    val chargingCurrentInMicroamps: Int,
     val isCharging: Boolean,
     val chargingStatus: ChargingStatus,
-    val pluggedStatus: PluggedStatus
-) {
-    val powerInWatts: Float
-        get() {
-            // Power (W) = Voltage (V) * Current (A)
-            val voltageInVolts = voltageInMillivolts / 1000f
-            // Absolute value because current might be reported as negative when discharging,
-            // or we might only care about magnitude. Let's keep it raw for now.
-            val currentInAmps = chargingCurrentInMicroamps / 1_000_000f
-            return voltageInVolts * currentInAmps
-        }
-}
+    val pluggedStatus: PluggedStatus,
+
+    // Pomiary fizyczne
+    val voltageInVolts: Float?,
+    val temperatureInCelsius: Float?,
+    val currentInAmps: Float?,
+    val powerInWatts: Float?,
+
+    // Zaawansowane dane
+    val chargeCounterMah: Int?,
+    val fullCapacityMah: Int?, // Czasem wyliczane lub dostępne z systemu
+    val designCapacityMah: Int?,
+    val cycleCount: Int?,
+    val healthStatus: String?,
+
+    // Informacje o technologii ładowania
+    val chargingTechnology: String?,
+    val chargingLimit: Int?
+)
 
 enum class ChargingStatus {
     UNKNOWN, CHARGING, DISCHARGING, NOT_CHARGING, FULL
