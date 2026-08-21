@@ -9,8 +9,7 @@ object BatteryInfoFormatter {
 
     data class NotificationContent(
         val title: String,
-        val compactText: String,
-        val expandedText: String
+        val compactText: String
     )
 
     fun format(info: BatteryInfo, etaSeconds: Long?): NotificationContent {
@@ -45,36 +44,6 @@ object BatteryInfoFormatter {
         
         val compactText = compactParts.joinToString(" • ")
 
-        // Expanded Text
-        val expandedText = buildString {
-            fun addRow(label: String, value: String) {
-                append(label.padEnd(14))
-                append(value)
-                appendLine()
-            }
-
-            addRow("Battery", "${info.percentage}%")
-            info.powerInWatts?.let { addRow("Power", String.format(Locale.US, "%.1f W", it)) }
-            info.voltageInVolts?.let { addRow("Voltage", String.format(Locale.US, "%.1f V", it)) }
-            info.currentInAmps?.let { addRow("Current", String.format(Locale.US, "%.1f A", it)) }
-            info.temperatureInCelsius?.let { addRow("Temperature", String.format(Locale.US, "%.1f°C", it)) }
-            
-            val healthOrTechFound = info.healthStatus != null || info.pluggedStatus != PluggedStatus.NONE || info.cycleCount != null
-            if (healthOrTechFound) appendLine()
-
-            if (info.pluggedStatus != PluggedStatus.NONE) {
-                addRow("Plug Type", info.pluggedStatus.name)
-            }
-            info.healthStatus?.let { addRow("Health", it) }
-            info.cycleCount?.let { addRow("Cycles", it.toString()) }
-            info.chargeCounterMah?.let { addRow("Capacity", "$it mAh") }
-
-            if (etaFormatted != null) {
-                appendLine()
-                addRow("Full in", etaFormatted)
-            }
-        }.trimEnd()
-
-        return NotificationContent(title, compactText, expandedText)
+        return NotificationContent(title, compactText)
     }
 }

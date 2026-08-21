@@ -25,15 +25,18 @@ class ChargingMonitorService : Service() {
     private lateinit var batteryDataProvider: BatteryDataProvider
 
     companion object {
-        private const val CHANNEL_ID = "charging_monitor_channel"
+        private const val CHANNEL_ID = "charging_monitor_channel_v2"
         private const val NOTIFICATION_ID = 1
         private const val TAG = "ChargingMonitorService"
+        
+        val isRunning = kotlinx.coroutines.flow.MutableStateFlow(false)
     }
 
     private val etaCalculator = com.gniotaldo.chargingmonitor.domain.ChargingEtaCalculator()
 
     override fun onCreate() {
         super.onCreate()
+        isRunning.value = true
         Log.d(TAG, "Service onCreate")
         batteryDataProvider = AndroidBatteryDataProvider(this)
         createNotificationChannel()
@@ -54,7 +57,7 @@ class ChargingMonitorService : Service() {
         Log.d(TAG, "Service onStartCommand")
         
         // Start foreground immediately with a placeholder notification
-        val placeholder = com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.NotificationContent("Charging Monitor", "Starting monitor...", "Starting monitor...")
+        val placeholder = com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.NotificationContent("Charging Monitor", "Starting monitor...")
         startForeground(NOTIFICATION_ID, createNotification(placeholder))
 
         return START_STICKY
@@ -62,6 +65,7 @@ class ChargingMonitorService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        isRunning.value = false
         Log.d(TAG, "Service onDestroy")
         serviceScope.cancel()
     }
@@ -74,7 +78,7 @@ class ChargingMonitorService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val name = "Charging Monitor"
             val descriptionText = "Displays real-time charging statistics"
-            val importance = NotificationManager.IMPORTANCE_LOW // LOW so it doesn't pop up and make sound, but stays in tray
+            val importance = NotificationManager.IMPORTANCE_DEFAULT
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
                 setShowBadge(false)
@@ -86,14 +90,21 @@ class ChargingMonitorService : Service() {
     }
 
     private fun createNotification(content: com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.NotificationContent): Notification {
+        val intent = Intent(this, com.gniotaldo.chargingmonitor.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent: android.app.PendingIntent = android.app.PendingIntent.getActivity(
+            this, 0, intent, android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(content.title)
             .setContentText(content.compactText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(content.expandedText))
             .setSmallIcon(R.mipmap.ic_launcher) // We'll need a better small icon eventually, using launcher for now
+            .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true) // Don't alert/sound on every update
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
     }
 
