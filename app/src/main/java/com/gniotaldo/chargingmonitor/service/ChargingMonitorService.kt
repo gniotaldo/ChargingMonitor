@@ -90,8 +90,10 @@ class ChargingMonitorService : Service() {
     }
 
     private fun createNotification(content: com.gniotaldo.chargingmonitor.presentation.BatteryInfoFormatter.NotificationContent): Notification {
-        val intent = Intent(this, com.gniotaldo.chargingmonitor.MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        val intent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
+            setPackage(null)
+        } ?: Intent(this, com.gniotaldo.chargingmonitor.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
         }
         val pendingIntent: android.app.PendingIntent = android.app.PendingIntent.getActivity(
             this, 0, intent, android.app.PendingIntent.FLAG_IMMUTABLE
@@ -100,7 +102,7 @@ class ChargingMonitorService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(content.title)
             .setContentText(content.compactText)
-            .setSmallIcon(R.mipmap.ic_launcher) // We'll need a better small icon eventually, using launcher for now
+            .setSmallIcon(R.drawable.ic_bolt)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true) // Don't alert/sound on every update

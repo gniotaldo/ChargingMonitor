@@ -67,6 +67,28 @@ class AndroidBatteryDataProvider(
         // Live properties
         val current = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
         val chargeCounter = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+        
+        // State of health (API 34+) or Sysfs fallback
+        var stateOfHealth = -1
+        try {
+            val chargeFull = java.io.File("/sys/class/power_supply/battery/charge_full").readText().trim().toFloatOrNull()
+            val chargeFullDesign = java.io.File("/sys/class/power_supply/battery/charge_full_design").readText().trim().toFloatOrNull()
+            if (chargeFull != null && chargeFullDesign != null && chargeFullDesign > 0f) {
+                stateOfHealth = ((chargeFull / chargeFullDesign) * 100).toInt()
+            }
+        } catch (e: Exception) {
+            // Ignore if sysfs is not readable
+        }
+
+        if (stateOfHealth == -1 && android.os.Build.VERSION.SDK_INT >= 34) {
+            try {
+                stateOfHealth = batteryManager.getIntProperty(8) // BATTERY_PROPERTY_STATE_OF_HEALTH is 8
+            } catch (e: SecurityException) {
+                stateOfHealth = -1 // Requires BATTERY_STATS permission which is a system/signature permission
+            } catch (e: Exception) {
+                stateOfHealth = -1
+            }
+        }
 
         return BatteryDataMapper.mapToDomain(
             level = level,
@@ -78,7 +100,8 @@ class AndroidBatteryDataProvider(
             chargingCurrentInMicroamps = current,
             chargeCounterMicroAh = chargeCounter,
             healthInt = healthInt,
-            cycleCountExtra = cycleCountExtra
+            cycleCountExtra = cycleCountExtra,
+            stateOfHealthRaw = stateOfHealth
         )
     }
 }

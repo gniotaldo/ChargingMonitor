@@ -19,6 +19,7 @@ data class BatteryInfo(
     val designCapacityMah: Int?,
     val cycleCount: Int?,
     val healthStatus: String?,
+    val stateOfHealth: Int?,
 
     // Informacje o technologii ładowania
     val chargingTechnology: String?,

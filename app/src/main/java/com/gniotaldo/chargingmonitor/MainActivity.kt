@@ -28,7 +28,10 @@ import com.gniotaldo.chargingmonitor.ui.theme.ChargingMonitorTheme
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-class MainActivity : ComponentActivity() {
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+
+class MainActivity : AppCompatActivity() {
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -42,11 +45,37 @@ class MainActivity : ComponentActivity() {
     private val etaCalculator = ChargingEtaCalculator()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val sharedPrefs = getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
+        val themePref = sharedPrefs.getInt("THEME_PREF", 0)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            val uiModeManager = getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager
+            uiModeManager.setApplicationNightMode(
+                when (themePref) {
+                    1 -> android.app.UiModeManager.MODE_NIGHT_NO
+                    2 -> android.app.UiModeManager.MODE_NIGHT_YES
+                    else -> android.app.UiModeManager.MODE_NIGHT_AUTO
+                }
+            )
+        }
+        AppCompatDelegate.setDefaultNightMode(
+            when (themePref) {
+                1 -> AppCompatDelegate.MODE_NIGHT_NO
+                2 -> AppCompatDelegate.MODE_NIGHT_YES
+                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+        )
         super.onCreate(savedInstanceState)
         dataProvider = AndroidBatteryDataProvider(this)
         enableEdgeToEdge()
         setContent {
-            ChargingMonitorTheme {
+            var themePref by remember { mutableIntStateOf(sharedPrefs.getInt("THEME_PREF", 0)) }
+            val isDarkTheme = when (themePref) {
+                1 -> false
+                2 -> true
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+
+            ChargingMonitorTheme(darkTheme = isDarkTheme) {
                 var batteryInfo by remember { mutableStateOf<BatteryInfo?>(null) }
                 var etaSeconds by remember { mutableStateOf<Long?>(null) }
                 
@@ -60,11 +89,36 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     MainScreen(
-                        modifier = Modifier.padding(innerPadding),
+                        modifier = Modifier,
                         batteryInfo = batteryInfo,
                         etaSeconds = etaSeconds,
+                        themePref = themePref,
+                        onThemePrefChange = { newPref ->
+                            themePref = newPref
+                            sharedPrefs.edit().putInt("THEME_PREF", newPref).apply()
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                val uiModeManager = getSystemService(android.content.Context.UI_MODE_SERVICE) as android.app.UiModeManager
+                                uiModeManager.setApplicationNightMode(
+                                    when (newPref) {
+                                        1 -> android.app.UiModeManager.MODE_NIGHT_NO
+                                        2 -> android.app.UiModeManager.MODE_NIGHT_YES
+                                        else -> android.app.UiModeManager.MODE_NIGHT_AUTO
+                                    }
+                                )
+                            }
+                            AppCompatDelegate.setDefaultNightMode(
+                                when (newPref) {
+                                    1 -> AppCompatDelegate.MODE_NIGHT_NO
+                                    2 -> AppCompatDelegate.MODE_NIGHT_YES
+                                    else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                                }
+                            )
+                        },
                         onStartClick = { requestNotificationPermissionAndStart() },
                         onStopClick = { stopMonitorService() }
                     )
@@ -101,17 +155,45 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     batteryInfo: BatteryInfo?,
     etaSeconds: Long?,
+    themePref: Int,
+    onThemePrefChange: (Int) -> Unit,
     onStartClick: () -> Unit,
     onStopClick: () -> Unit
 ) {
     val isServiceRunning by ChargingMonitorService.isRunning.collectAsState()
 
     Column(
-        modifier = modifier.fillMaxSize().padding(16.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { expanded = true }) {
+                    Icon(
+                        painter = androidx.compose.ui.res.painterResource(android.R.drawable.ic_menu_preferences),
+                        contentDescription = "Settings"
+                    )
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    Text(
+                        text = "App Theme",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DropdownMenuItem(text = { Text("System") }, onClick = { onThemePrefChange(0); expanded = false })
+                    DropdownMenuItem(text = { Text("Light") }, onClick = { onThemePrefChange(1); expanded = false })
+                    DropdownMenuItem(text = { Text("Dark") }, onClick = { onThemePrefChange(2); expanded = false })
+                }
+            }
+        }
+
         Icon(
-            painter = androidx.compose.ui.res.painterResource(id = android.R.drawable.ic_lock_idle_charging),
+            painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_bolt),
             contentDescription = "Charging Icon",
             modifier = Modifier.padding(top = 24.dp, bottom = 8.dp).size(48.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -124,15 +206,17 @@ fun MainScreen(
         )
 
         if (batteryInfo != null) {
-            BatteryStatsGrid(batteryInfo, etaSeconds, modifier = Modifier.weight(1f))
+            BatteryStatsGrid(batteryInfo, etaSeconds, modifier = Modifier)
         } else {
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+            Box(modifier = Modifier, contentAlignment = Alignment.Center) {
+                AnimatedLoadingScreen()
             }
         }
 
+        Spacer(modifier = Modifier.weight(1f))
+
         Column(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -162,6 +246,8 @@ fun MainScreen(
                 }
             }
         }
+        
+        Spacer(modifier = Modifier.weight(1f))
     }
 }
 
@@ -188,7 +274,16 @@ fun BatteryStatsGrid(info: BatteryInfo, etaSeconds: Long?, modifier: Modifier = 
     if (info.pluggedStatus != PluggedStatus.NONE) {
         stats.add("Plug Type" to info.pluggedStatus.name)
     }
-    info.healthStatus?.let { stats.add("Health" to it) }
+    
+    if (info.healthStatus != null) {
+        val healthText = if (info.stateOfHealth != null && info.stateOfHealth > 0) {
+            "${info.healthStatus} (${info.stateOfHealth}%)"
+        } else {
+            info.healthStatus
+        }
+        stats.add("Health" to healthText)
+    }
+    
     info.cycleCount?.let { stats.add("Cycles" to it.toString()) }
     info.chargeCounterMah?.let { stats.add("Capacity" to "$it mAh") }
 
@@ -199,15 +294,26 @@ fun BatteryStatsGrid(info: BatteryInfo, etaSeconds: Long?, modifier: Modifier = 
         stats.add("Full in" to etaFormatted)
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+        modifier = modifier.fillMaxWidth().padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(stats) { stat ->
-            StatCard(label = stat.first, value = stat.second)
+        val chunkedStats = stats.chunked(2)
+        for (rowStats in chunkedStats) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                for (stat in rowStats) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        StatCard(label = stat.first, value = stat.second)
+                    }
+                }
+                // If there's an odd number of items, add an empty spacer for the second column
+                if (rowStats.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -225,5 +331,31 @@ fun StatCard(label: String, value: String) {
             Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(text = value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         }
+    }
+}
+
+@Composable
+fun AnimatedLoadingScreen() {
+    var dotCount by remember { mutableStateOf(0) }
+    
+    LaunchedEffect(Unit) {
+        while(true) {
+            delay(500)
+            dotCount = (dotCount + 1) % 4
+        }
+    }
+    
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            painter = androidx.compose.ui.res.painterResource(id = R.drawable.ic_bolt),
+            contentDescription = "Loading",
+            modifier = Modifier.size(64.dp).padding(bottom = 16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = "Loading data" + ".".repeat(dotCount),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

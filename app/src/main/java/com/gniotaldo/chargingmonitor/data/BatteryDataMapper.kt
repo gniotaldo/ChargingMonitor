@@ -20,7 +20,8 @@ object BatteryDataMapper {
         chargingCurrentInMicroamps: Int,
         chargeCounterMicroAh: Int,
         healthInt: Int,
-        cycleCountExtra: Int
+        cycleCountExtra: Int,
+        stateOfHealthRaw: Int
     ): BatteryInfo {
         val percentage = if (scale > 0) (level * 100) / scale else -1
         
@@ -65,6 +66,8 @@ object BatteryDataMapper {
         }
         
         val cycleCount = if (cycleCountExtra > 0) cycleCountExtra else null
+        
+        val stateOfHealth = if (stateOfHealthRaw in 1..100) stateOfHealthRaw else null
 
         return BatteryInfo(
             percentage = percentage,
@@ -80,6 +83,7 @@ object BatteryDataMapper {
             designCapacityMah = null, // Not natively accessible without hacks
             cycleCount = cycleCount,
             healthStatus = healthStatus,
+            stateOfHealth = stateOfHealth,
             chargingTechnology = null, // Derived later if fast charging
             chargingLimit = null
         )
